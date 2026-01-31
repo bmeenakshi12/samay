@@ -1,10 +1,5 @@
-/**
- * Vercel Serverless Function - VocalBridge Token Endpoint
- * This runs on Vercel's servers and securely calls the VocalBridge API
- */
-
 export default async function handler(req, res) {
-  // Enable CORS
+  // CORS headers
   res.setHeader('Access-Control-Allow-Credentials', true);
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
@@ -25,9 +20,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    console.log('[VocalBridge API] Fetching token...');
-
-    // Call VocalBridge API with your secret API key (from environment variable)
+    console.log('[Voice Token] Starting request...');
+    console.log('[Voice Token] API Key exists:', !!process.env.VOCALBRIDGE_API_KEY);
+    
+    // Call VocalBridge API
     const response = await fetch('https://vocalbridgeai.com/api/v1/token', {
       method: 'POST',
       headers: {
@@ -35,27 +31,30 @@ export default async function handler(req, res) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        participant_name: req.body?.participant_name || 'User',
+        participant_name: 'User',
       }),
     });
 
+    console.log('[Voice Token] Response status:', response.status);
+
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('[VocalBridge API] Error:', response.status, errorText);
+      console.error('[Voice Token] Error:', errorText);
       return res.status(response.status).json({ 
-        error: 'Failed to get token from VocalBridge',
+        error: 'VocalBridge API error',
+        status: response.status,
         details: errorText 
       });
     }
 
     const data = await response.json();
-    console.log('[VocalBridge API] Token generated successfully');
+    console.log('[Voice Token] Success! Token generated');
 
-    // Return the token data to the frontend
+    // Return the full response to frontend
     return res.status(200).json(data);
 
   } catch (error) {
-    console.error('[VocalBridge API] Exception:', error);
+    console.error('[Voice Token] Exception:', error.message);
     return res.status(500).json({ 
       error: 'Internal server error',
       message: error.message 
